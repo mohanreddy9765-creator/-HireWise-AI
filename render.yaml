@@ -1,10 +1,11 @@
 services:
-  # 1. FastAPI Backend Service (Free Plan)
+  # FastAPI Backend Service on Render (Free Plan)
   - type: web
     name: hirewise-ai-backend
     runtime: python
     plan: free
     rootDir: backend
+    autoDeploy: true
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
@@ -27,23 +28,3 @@ services:
         sync: false
       - key: MAX_RESUME_SIZE_MB
         value: "10"
-
-  # 2. React + Vite Frontend Static Site (Free Plan)
-  - type: web
-    name: hirewise-ai-frontend
-    runtime: static
-    plan: free
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_SUPABASE_URL
-        sync: false
-      - key: VITE_SUPABASE_ANON_KEY
-        sync: false
-      - key: VITE_API_BASE_URL
-        sync: false
