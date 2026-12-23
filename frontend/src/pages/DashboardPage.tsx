@@ -36,7 +36,7 @@ const PIE_COLORS = ["#2563eb", "#7c3aed", "#f59e0b", "#ef4444"];
 export function DashboardPage() {
   const { isPreviewMode } = useAuth();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["dashboard-stats"],
     queryFn: async () => (await api.get("/dashboard/stats")).data,
     enabled: !isPreviewMode,
@@ -81,10 +81,19 @@ export function DashboardPage() {
   }
 
   if (!isPreviewMode && error) {
+    const errDetail =
+      (error as any)?.response?.data?.detail ||
+      (error as any)?.message ||
+      "Unknown network error";
     return (
       <Card className="border-rose-200 bg-rose-50">
-        <CardContent className="pt-6 text-sm text-rose-700">
-          Could not load dashboard metrics. Ensure the FastAPI backend is running and Supabase is configured.
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6 text-sm text-rose-700">
+          <div>
+            Could not load dashboard metrics ({errDetail}). If the Render free-tier backend is waking up, wait a few seconds and retry.
+          </div>
+          <Button size="sm" variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
         </CardContent>
       </Card>
     );
