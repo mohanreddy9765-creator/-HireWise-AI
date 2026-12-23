@@ -1,5 +1,6 @@
+import re
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
 from app.core.config import get_settings
 from app.core.logging import logger
 from app.core.security import AuthenticatedUser, get_current_user
@@ -11,9 +12,74 @@ router = APIRouter(prefix="/resumes", tags=["Resumes"])
 
 ALLOWED_EXTENSIONS = {"pdf", "docx"}
 
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_PHONE_RE = re.compile(r"(?:\+?\d[\d\s\-().]{7,}\d)")
+
+
+def _quick_extract_basics(raw_text: str, filename: str) -> dict:
+    """Instant regex extraction for immediate candidate creation before Gemini finishes."""
+    email_match = _EMAIL_RE.search(raw_text)
+    phone_match = _PHONE_RE.search(raw_text)
+    first_line = next((ln.strip() for ln in raw_text.splitlines() if ln.strip()), "")
+    fallback_name = filename.rsplit(".", 1)[0].replace("_", " ").strip()
+    candidate_name = first_line[:60] if 2 <= len(first_line.split()) <= 4 and "@" not in first_line else fallback_name
+    return {
+        "full_name": candidate_name or fallback_name or "Unknown Candidate",
+        "email": email_match.group(0) if email_match else "",
+        "phone": phone_match.group(0).strip() if phone_match else "",
+    }
+
+
+def _parse_and_enrich_resume_bg(resume_id: str, candidate_id: str, raw_text: str) -> None:
+    """Background task: parse resume with Gemini and enrich candidate + resume records."""
+    supabase = get_supabase_admin()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        parsed_profile = parse_resume_with_gemini(raw_text)
+        parsed = parsed_profile.model_dump()
+
+        cand_updates = {
+            "parsed_data": parsed,
+            "updated_at": now,
+        }
+        if parsed.get("full_name"):
+            cand_updates["full_name"] = parsed["full_name"]
+        if parsed.get("email"):
+            cand_updates["email"] = parsed["email"]
+        if parsed.get("phone"):
+            cand_updates["phone"] = parsed["phone"]
+        if parsed.get("location"):
+            cand_updates["location"] = parsed["location"]
+        if parsed.get("linkedin_url"):
+            cand_updates["linkedin_url"] = parsed["linkedin_url"]
+        if parsed.get("current_title"):
+            cand_updates["current_title"] = parsed["current_title"]
+        if parsed.get("total_experience_years") is not None:
+            cand_updates["total_experience_years"] = parsed["total_experience_years"]
+        if parsed.get("education_summary"):
+            cand_updates["education_summary"] = parsed["education_summary"]
+
+        supabase.table("candidates").update(cand_updates).eq("id", candidate_id).execute()
+        supabase.table("resumes").update(
+            {
+                "parse_status": "completed",
+                "parse_error": "",
+                "parsed_at": now,
+            }
+        ).eq("id", resume_id).execute()
+    except Exception as exc:
+        logger.warning("Background Gemini resume parse failed for %s: %s", resume_id, exc)
+        supabase.table("resumes").update(
+            {
+                "parse_status": "failed",
+                "parse_error": str(exc),
+            }
+        ).eq("id", resume_id).execute()
+
 
 @router.post("/upload", status_code=status.HTTP_201_CREATED)
 async def upload_resume(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     candidate_id: str | None = Form(default=None),
     user: AuthenticatedUser = Depends(get_current_user),
@@ -38,7 +104,7 @@ async def upload_resume(
             detail=f"File exceeds {settings.MAX_RESUME_SIZE_MB} MB limit.",
         )
 
-    # Extract text deterministically first
+    # Extract text deterministically (~50ms)
     try:
         raw_text = extract_resume_text(file_bytes, ext)
     except Exception as exc:
@@ -50,30 +116,21 @@ async def upload_resume(
             detail="No readable text found in resume. Scanned image-only PDFs are not supported.",
         )
 
-    # Parse structured profile with Gemini
-    parse_status = "completed"
-    parse_error = ""
-    parsed_profile_dict = {}
-    try:
-        parsed_profile = parse_resume_with_gemini(raw_text)
-        parsed_profile_dict = parsed_profile.model_dump()
-    except Exception as exc:
-        parse_status = "failed"
-        parse_error = str(exc)
+    basics = _quick_extract_basics(raw_text, filename)
 
-    # Create or update candidate record
+    # Create or verify candidate record immediately
     if not candidate_id:
         candidate_payload = {
             "recruiter_id": user.id,
-            "full_name": parsed_profile_dict.get("full_name") or filename.rsplit(".", 1)[0],
-            "email": parsed_profile_dict.get("email", ""),
-            "phone": parsed_profile_dict.get("phone", ""),
-            "location": parsed_profile_dict.get("location", ""),
-            "linkedin_url": parsed_profile_dict.get("linkedin_url", ""),
-            "current_title": parsed_profile_dict.get("current_title", ""),
-            "total_experience_years": parsed_profile_dict.get("total_experience_years", 0.0),
-            "education_summary": parsed_profile_dict.get("education_summary", ""),
-            "parsed_data": parsed_profile_dict,
+            "full_name": basics["full_name"],
+            "email": basics["email"],
+            "phone": basics["phone"],
+            "location": "",
+            "linkedin_url": "",
+            "current_title": "",
+            "total_experience_years": 0.0,
+            "education_summary": "",
+            "parsed_data": {},
         }
         cand_resp = supabase.table("candidates").insert(candidate_payload).execute()
         candidate = cand_resp.data[0]
@@ -89,19 +146,6 @@ async def upload_resume(
         if not cand_check.data:
             raise HTTPException(status_code=404, detail="Candidate not found")
         candidate = cand_check.data[0]
-        if parsed_profile_dict:
-            candidate = (
-                supabase.table("candidates")
-                .update(
-                    {
-                        "parsed_data": parsed_profile_dict,
-                        "updated_at": datetime.now(timezone.utc).isoformat(),
-                    }
-                )
-                .eq("id", candidate_id)
-                .execute()
-                .data[0]
-            )
 
     content_type = (
         "application/pdf"
@@ -125,12 +169,13 @@ async def upload_resume(
         "file_type": ext,
         "file_size_bytes": len(file_bytes),
         "raw_text": raw_text,
-        "parse_status": parse_status,
-        "parse_error": parse_error,
-        "parsed_at": datetime.now(timezone.utc).isoformat() if parse_status == "completed" else None,
+        "parse_status": "pending",
+        "parse_error": "",
+        "parsed_at": None,
     }
     try:
         resume_resp = supabase.table("resumes").insert(resume_payload).execute()
+        resume = resume_resp.data[0]
     except Exception as exc:
         logger.exception("Failed to save resume record in database")
         raise HTTPException(
@@ -138,8 +183,11 @@ async def upload_resume(
             detail=f"Database save failed: {str(exc)}",
         ) from exc
 
+    # Offload slow Gemini structured parsing to background task for instant upload response
+    background_tasks.add_task(_parse_and_enrich_resume_bg, resume["id"], candidate_id, raw_text)
+
     return {
-        "resume": resume_resp.data[0],
+        "resume": resume,
         "candidate": candidate,
     }
 

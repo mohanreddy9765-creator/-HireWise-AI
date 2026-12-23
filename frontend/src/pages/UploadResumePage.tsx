@@ -100,9 +100,9 @@ export function UploadResumePage() {
     }));
     setResults(initial);
 
-    for (let i = 0; i < files.length; i++) {
+    const uploadOne = async (file: File, index: number) => {
       const formData = new FormData();
-      formData.append("file", files[i]);
+      formData.append("file", file);
       try {
         const res = await api.post("/resumes/upload", formData, {
           headers: { "Content-Type": "multipart/form-data" },
@@ -110,14 +110,14 @@ export function UploadResumePage() {
             if (evt.total) {
               const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
               setResults((prev) =>
-                prev.map((item, idx) => (idx === i ? { ...item, uploadPercent: pct } : item))
+                prev.map((item, idx) => (idx === index ? { ...item, uploadPercent: pct } : item))
               );
             }
           },
         });
         setResults((prev) =>
           prev.map((item, idx) =>
-            idx === i
+            idx === index
               ? {
                   ...item,
                   status: "done",
@@ -131,7 +131,7 @@ export function UploadResumePage() {
       } catch (err: any) {
         setResults((prev) =>
           prev.map((item, idx) =>
-            idx === i
+            idx === index
               ? {
                   ...item,
                   status: "error",
@@ -141,11 +141,22 @@ export function UploadResumePage() {
           )
         );
       }
+    };
+
+    // Upload concurrently in batches of 3 for fast multi-file throughput
+    const CONCURRENCY = 3;
+    for (let i = 0; i < files.length; i += CONCURRENCY) {
+      const batch = files.slice(i, i + CONCURRENCY);
+      await Promise.all(batch.map((f, offset) => uploadOne(f, i + offset)));
     }
     setUploading(false);
     setFiles([]);
     queryClient.invalidateQueries({ queryKey: ["candidates"] });
     queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    // Refresh again after background Gemini enrichment completes
+    setTimeout(() => {
+      queryClient.invalidateQueries({ queryKey: ["candidates"] });
+    }, 4500);
   };
 
   const uploadedCandidateIds = results
