@@ -9,10 +9,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  PlusCircle,
   Settings,
   Sparkles,
-  Upload,
   Users,
   X,
 } from "lucide-react";
@@ -24,9 +22,7 @@ import { Button } from "@/components/ui/button";
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/jobs", label: "Jobs Management", icon: Briefcase },
-  { to: "/jobs/new", label: "Create Job", icon: PlusCircle },
   { to: "/candidates", label: "Candidates", icon: Users },
-  { to: "/upload", label: "Resume Upload", icon: Upload },
   { to: "/screenings", label: "Screening Results", icon: FileCheck2 },
   { to: "/compare", label: "Candidate Comparison", icon: GitCompare },
   { to: "/history", label: "Screening History", icon: History },

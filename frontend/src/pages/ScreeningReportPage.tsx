@@ -308,14 +308,14 @@ export function ScreeningReportPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Human-in-the-Loop Decision Panel */}
+      {/* Recruiter Decision Panel */}
       <Card className="border-primary/30 bg-blue-50/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" /> Human-in-the-Loop Recruiter Decision
+            <ShieldCheck className="h-5 w-5 text-primary" /> Recruiter Decision
           </CardTitle>
           <CardDescription>
-            AI provides advisory insights only. Final hiring and progression decisions are made by you.
+            Record your final hiring decision and review notes.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

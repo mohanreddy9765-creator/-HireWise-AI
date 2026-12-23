@@ -32,7 +32,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
-const RADAR_COLORS = ["#2563eb", "#7c3aed", "#10b981", "#f59e0b"];
+const RADAR_COLORS = [
+  "#2563eb",
+  "#7c3aed",
+  "#10b981",
+  "#f59e0b",
+  "#ec4899",
+  "#06b6d4",
+  "#f97316",
+  "#6366f1",
+  "#14b8a6",
+  "#ef4444",
+];
 const MISSING_TEXT = "Information not available in resume";
 
 function formatVal(val: string | null | undefined): string {
@@ -75,7 +86,7 @@ export function ComparePage() {
   const toggleCandidate = (cid: string) => {
     setSelectedCandidates((prev) => {
       if (prev.includes(cid)) return prev.filter((x) => x !== cid);
-      if (prev.length >= 4) return prev;
+      if (prev.length >= 10) return prev;
       return [...prev, cid];
     });
   };
@@ -116,15 +127,15 @@ export function ComparePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Candidate Comparison</h1>
         <p className="text-sm text-slate-500">
-          Compare 2 to 4 screened candidates side-by-side with detailed selection, rejection, and job matching insights.
+          Compare 2 to 10 screened candidates side-by-side.
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Select Job & Candidates (2–4)</CardTitle>
+          <CardTitle>Select Job & Candidates (2–10)</CardTitle>
           <CardDescription>
-            Choose a job description and at least 2 candidates with completed AI screenings.
+            Choose a job and 2–10 candidates with completed AI screenings ({selectedCandidates.length}/10 selected).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -324,7 +335,7 @@ export function ComparePage() {
                       })}
                     </tr>
                     <tr>
-                      <td className="px-4 py-3 font-medium text-slate-700">Human Decision</td>
+                      <td className="px-4 py-3 font-medium text-slate-700">Recruiter Decision</td>
                       {results.map((r) => {
                         const dec = formatDecision(r.human_decision);
                         return (
@@ -401,7 +412,7 @@ export function ComparePage() {
                         <span
                           className={`rounded-full px-3 py-1 text-xs font-semibold ${dec.color}`}
                         >
-                          Human: {dec.label}
+                          Recruiter: {dec.label}
                         </span>
                         <Button size="sm" variant="outline" asChild className="gap-1">
                           <Link to={`/screenings/${r.id}`}>
@@ -413,11 +424,11 @@ export function ComparePage() {
                   </CardHeader>
 
                   <CardContent className="space-y-6 pt-6">
-                    {/* A. Candidate Information & Decision Distinction */}
+                    {/* Decision Summary */}
                     <div className="grid gap-4 md:grid-cols-3">
                       <div className="rounded-lg border bg-slate-50/50 p-4 text-xs space-y-1.5">
                         <div className="font-semibold uppercase text-slate-500">
-                          Candidate Information
+                          Candidate Snapshot
                         </div>
                         <div>
                           <strong>Email:</strong> {formatVal(cand.email)}
@@ -426,7 +437,7 @@ export function ComparePage() {
                           <strong>Role:</strong> {formatVal(cand.current_title)}
                         </div>
                         <div>
-                          <strong>Total Experience:</strong>{" "}
+                          <strong>Experience:</strong>{" "}
                           {cand.total_experience_years !== undefined
                             ? `${cand.total_experience_years} yrs`
                             : MISSING_TEXT}
@@ -438,10 +449,10 @@ export function ComparePage() {
                           )}
                         </div>
                         <div className="pt-1">
-                          <strong>Extracted Skills:</strong>
+                          <strong>Skills:</strong>
                           <div className="mt-1 flex flex-wrap gap-1">
                             {candSkills.length > 0 ? (
-                              candSkills.slice(0, 8).map((s) => (
+                              candSkills.slice(0, 6).map((s) => (
                                 <Badge key={s} variant="secondary">
                                   {s}
                                 </Badge>
@@ -455,18 +466,18 @@ export function ComparePage() {
 
                       <div className="rounded-lg border bg-white p-4 text-xs space-y-2 md:col-span-2">
                         <div className="flex items-center gap-1.5 font-semibold uppercase text-slate-500">
-                          <ShieldCheck className="h-4 w-4 text-blue-600" /> AI Recommendation vs. Human Decision
+                          <ShieldCheck className="h-4 w-4 text-blue-600" /> AI & Recruiter Summary
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div className="rounded-md border bg-slate-50 p-2.5">
                             <div className="text-[11px] font-semibold text-slate-500">
-                              1. AI Advisory Recommendation
+                              AI Recommendation
                             </div>
                             <div className="mt-1 font-semibold text-slate-900">{rec.label}</div>
                           </div>
                           <div className="rounded-md border bg-slate-50 p-2.5">
                             <div className="text-[11px] font-semibold text-slate-500">
-                              2. Human Recruiter Decision
+                              Recruiter Decision
                             </div>
                             <div className="mt-1 font-semibold text-slate-900">{dec.label}</div>
                             {r.human_notes && (
@@ -474,38 +485,33 @@ export function ComparePage() {
                             )}
                           </div>
                         </div>
-                        <div>
-                          <div className="text-[11px] font-semibold text-slate-500">
-                            3. Explanation Supporting Recommendation
-                          </div>
-                          <p className="mt-1 leading-relaxed text-slate-700">
-                            {r.ai_summary || MISSING_TEXT}
-                          </p>
-                        </div>
+                        <p className="leading-relaxed text-slate-700">
+                          {r.ai_summary || MISSING_TEXT}
+                        </p>
                       </div>
                     </div>
 
-                    {/* B & C. Detailed Reasons for Selection vs. Reasons for Rejection */}
+                    {/* Selection vs. Rejection Reasons (concise top points) */}
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
                         <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-800">
                           <CheckCircle2 className="h-4 w-4" />
-                          Reasons for Selection & Strengths
+                          Reasons for Selection
                         </div>
-                        <ul className="list-disc space-y-1.5 pl-5 text-xs text-slate-700">
+                        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
                           {selectionReasons.length > 0 ? (
-                            selectionReasons.map((reason, idx) => <li key={idx}>{reason}</li>)
+                            selectionReasons.slice(0, 4).map((reason, idx) => <li key={idx}>{reason}</li>)
                           ) : (
                             <li>{MISSING_TEXT}</li>
                           )}
                         </ul>
-                        {projects.length > 0 && (
+                        {projects.length > 0 && projects[0] !== MISSING_TEXT && (
                           <div className="mt-3 border-t border-emerald-200/60 pt-2">
                             <div className="mb-1 flex items-center gap-1 text-xs font-semibold text-emerald-800">
-                              <Award className="h-3.5 w-3.5" /> Relevant Projects & Achievements
+                              <Award className="h-3.5 w-3.5" /> Key Projects & Achievements
                             </div>
                             <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
-                              {projects.map((p, idx) => (
+                              {projects.slice(0, 3).map((p, idx) => (
                                 <li key={idx}>{p}</li>
                               ))}
                             </ul>
@@ -530,13 +536,13 @@ export function ComparePage() {
                           ) : (
                             <AlertTriangle className="h-4 w-4" />
                           )}
-                          Reasons for Rejection / Identified Gaps
+                          Reasons for Rejection / Gaps
                         </div>
-                        <ul className="list-disc space-y-1.5 pl-5 text-xs text-slate-700">
+                        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
                           {rejectionReasons.length > 0 ? (
-                            rejectionReasons.map((reason, idx) => <li key={idx}>{reason}</li>)
+                            rejectionReasons.slice(0, 4).map((reason, idx) => <li key={idx}>{reason}</li>)
                           ) : (
-                            <li>No major gaps identified against this job description.</li>
+                            <li>No major gaps identified.</li>
                           )}
                         </ul>
                       </div>

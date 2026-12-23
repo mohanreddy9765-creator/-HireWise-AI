@@ -30,7 +30,7 @@ class HumanDecisionRequest(BaseModel):
 
 class CompareRequest(BaseModel):
     job_id: str
-    candidate_ids: List[str] = Field(..., min_length=2, max_length=4)
+    candidate_ids: List[str] = Field(..., min_length=2, max_length=10)
 
 
 # --- Structured LLM Output Schemas ---
