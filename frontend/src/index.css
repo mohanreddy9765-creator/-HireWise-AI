@@ -51,3 +51,29 @@
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes ambient-float-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(40px, -28px, 0) scale(1.06);
+  }
+}
+
+@keyframes ambient-float-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-36px, 32px, 0) scale(1.08);
+  }
+}
+
+.animate-ambient-a {
+  animation: ambient-float-a 18s ease-in-out infinite;
+}
+
+.animate-ambient-b {
+  animation: ambient-float-b 22s ease-in-out infinite;
+}
