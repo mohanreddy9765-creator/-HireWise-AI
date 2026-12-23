@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
@@ -41,6 +41,14 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthErr = params.get("error_description") || params.get("error");
+    if (oauthErr) {
+      setError(decodeURIComponent(oauthErr));
+    }
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isSupabaseConfigured) {
@@ -65,7 +73,7 @@ export function LoginPage() {
     }
     setError("");
     setGoogleLoading(true);
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+    const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/dashboard`,
@@ -74,6 +82,10 @@ export function LoginPage() {
     if (oauthError) {
       setGoogleLoading(false);
       setError(oauthError.message);
+      return;
+    }
+    if (data?.url) {
+      window.location.assign(data.url);
     }
   };
 
@@ -104,26 +116,6 @@ export function LoginPage() {
                 Supabase credentials are not configured in <code>frontend/.env</code>.
               </div>
             )}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full gap-2.5 border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50"
-              onClick={handleGoogleLogin}
-              disabled={googleLoading || loading}
-            >
-              {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
-              {googleLoading ? "Connecting to Google..." : "Continue with Google"}
-            </Button>
-
-            <div className="relative py-1">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-slate-400">or sign in with email</span>
-              </div>
-            </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
@@ -182,6 +174,26 @@ export function LoginPage() {
                 {loading ? "Signing in..." : "Sign In"}
               </Button>
             </form>
+
+            <div className="relative py-1">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-slate-200" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-slate-400">or</span>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full gap-2.5 border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50"
+              onClick={handleGoogleLogin}
+              disabled={googleLoading || loading}
+            >
+              {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
+              {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+            </Button>
 
             <p className="text-center text-sm text-slate-600">
               New recruiter?{" "}

@@ -73,7 +73,7 @@ export function SignupPage() {
     }
     setError("");
     setGoogleLoading(true);
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+    const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/dashboard`,
@@ -82,6 +82,10 @@ export function SignupPage() {
     if (oauthError) {
       setGoogleLoading(false);
       setError(oauthError.message);
+      return;
+    }
+    if (data?.url) {
+      window.location.assign(data.url);
     }
   };
 
@@ -107,26 +111,6 @@ export function SignupPage() {
             <CardDescription>Start screening resumes with HireWise AI</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full gap-2.5 border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50"
-              onClick={handleGoogleSignup}
-              disabled={googleLoading || loading}
-            >
-              {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
-              {googleLoading ? "Connecting to Google..." : "Continue with Google"}
-            </Button>
-
-            <div className="relative py-1">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-slate-400">or sign up with email</span>
-              </div>
-            </div>
-
             <form onSubmit={handleSignup} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="fullName">Full Name</Label>
@@ -204,6 +188,27 @@ export function SignupPage() {
                 {loading ? "Creating account..." : "Sign Up"}
               </Button>
             </form>
+
+            <div className="relative py-1">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-slate-200" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-slate-400">or</span>
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full gap-2.5 border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50"
+              onClick={handleGoogleSignup}
+              disabled={googleLoading || loading}
+            >
+              {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
+              {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+            </Button>
+
             <p className="text-center text-sm text-slate-600">
               Already have an account?{" "}
               <Link to="/login" className="font-medium text-blue-600 transition-colors hover:text-blue-700 hover:underline">
