@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { AmbientBackground } from "@/components/motion/AmbientBackground";
-import { backdropVariants, MOTION_EASE, pageVariants } from "@/lib/motion";
+import { backdropVariants, modalVariants, MOTION_EASE, pageVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -149,11 +149,19 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const prefersReduced = useReducedMotion();
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/login");
+  const handleConfirmSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      setConfirmSignOutOpen(false);
+      navigate("/login");
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   const renderNavContent = (isMobile: boolean) => (
@@ -239,7 +247,12 @@ export function AppLayout() {
           whileTap={prefersReduced ? undefined : { scale: 0.97 }}
           transition={{ type: "spring", stiffness: 420, damping: 28 }}
         >
-          <Button variant="outline" size="sm" className="w-full justify-start gap-2" onClick={handleSignOut}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full justify-start gap-2"
+            onClick={() => setConfirmSignOutOpen(true)}
+          >
             <LogOut className="h-4 w-4" />
             {isPreviewMode ? "Exit Preview" : "Sign Out"}
           </Button>
@@ -312,6 +325,61 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+
+      {/* Sign Out Confirmation Modal */}
+      <AnimatePresence>
+        {confirmSignOutOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              variants={backdropVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+              onClick={() => !signingOut && setConfirmSignOutOpen(false)}
+            />
+            <motion.div
+              variants={modalVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="signout-dialog-title"
+              className="relative z-10 w-full max-w-sm rounded-xl border bg-white p-6 shadow-xl"
+            >
+              <h3 id="signout-dialog-title" className="text-lg font-semibold text-slate-900">
+                {isPreviewMode ? "Exit Preview Mode?" : "Sign out of HireWise AI?"}
+              </h3>
+              <p className="mt-2 text-sm text-slate-600">
+                {isPreviewMode
+                  ? "You will return to the login screen."
+                  : "You will need to sign in again to access your recruitment workspace."}
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setConfirmSignOutOpen(false)}
+                  disabled={signingOut}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={handleConfirmSignOut}
+                  disabled={signingOut}
+                  className="gap-1.5"
+                >
+                  <LogOut className="h-4 w-4" />
+                  {signingOut ? "Signing out..." : isPreviewMode ? "Exit Preview" : "Sign Out"}
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
