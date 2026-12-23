@@ -48,6 +48,12 @@ export interface Candidate {
       duration: string;
       highlights: string[];
     }>;
+    projects?: Array<{
+      name: string;
+      description?: string;
+      technologies?: string[];
+      highlights?: string[];
+    }>;
     education?: Array<{
       degree: string;
       field: string;

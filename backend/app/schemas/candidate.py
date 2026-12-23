@@ -16,6 +16,13 @@ class ParsedEducation(BaseModel):
     year: str = ""
 
 
+class ParsedProject(BaseModel):
+    name: str = ""
+    description: str = ""
+    technologies: List[str] = Field(default_factory=list)
+    highlights: List[str] = Field(default_factory=list)
+
+
 class ParsedResumeProfile(BaseModel):
     full_name: str = Field(default="Unknown Candidate")
     email: str = ""
@@ -26,6 +33,7 @@ class ParsedResumeProfile(BaseModel):
     total_experience_years: float = 0.0
     skills: List[str] = Field(default_factory=list)
     work_experience: List[ParsedWorkExperience] = Field(default_factory=list)
+    projects: List[ParsedProject] = Field(default_factory=list)
     education: List[ParsedEducation] = Field(default_factory=list)
     certifications: List[str] = Field(default_factory=list)
     education_summary: str = ""

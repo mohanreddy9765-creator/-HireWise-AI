@@ -175,17 +175,68 @@ export function CandidateDetailPage() {
               <CardTitle>Work Experience</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {(parsed.work_experience || []).map((exp, idx) => (
-                <div key={idx} className="border-l-2 border-primary/40 pl-4">
-                  <div className="font-semibold text-slate-900">{exp.role}</div>
-                  <div className="text-xs text-slate-500">
-                    {exp.company} • {exp.duration}
+              {(parsed.work_experience || []).length > 0 ? (
+                (parsed.work_experience || []).map((exp, idx) => (
+                  <div key={idx} className="border-l-2 border-primary/40 pl-4">
+                    <div className="font-semibold text-slate-900">{exp.role}</div>
+                    <div className="text-xs text-slate-500">
+                      {exp.company} • {exp.duration}
+                    </div>
+                    <ul className="mt-1 list-disc pl-4 text-sm text-slate-700">
+                      {exp.highlights?.map((h, i) => <li key={i}>{h}</li>)}
+                    </ul>
                   </div>
-                  <ul className="mt-1 list-disc pl-4 text-sm text-slate-700">
-                    {exp.highlights?.map((h, i) => <li key={i}>{h}</li>)}
-                  </ul>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-sm text-slate-500">No work experience listed.</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Projects</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {(() => {
+                const structuredProjects = parsed.projects || [];
+                const screeningProjects = (candidate.screenings || [])
+                  .flatMap((s) => s.experience_analysis?.projects_and_achievements || [])
+                  .filter((p) => p && p !== "Information not available in resume");
+
+                if (structuredProjects.length > 0) {
+                  return structuredProjects.map((proj, idx) => (
+                    <div key={idx} className="border-l-2 border-purple-400/60 pl-4 space-y-1.5">
+                      <div className="font-semibold text-slate-900">{proj.name || `Project ${idx + 1}`}</div>
+                      {proj.description && <p className="text-sm text-slate-700">{proj.description}</p>}
+                      {proj.technologies && proj.technologies.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {proj.technologies.map((tech) => (
+                            <Badge key={tech} variant="outline">{tech}</Badge>
+                          ))}
+                        </div>
+                      )}
+                      {proj.highlights && proj.highlights.length > 0 && (
+                        <ul className="list-disc pl-4 text-sm text-slate-700">
+                          {proj.highlights.map((h, i) => <li key={i}>{h}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  ));
+                }
+
+                if (screeningProjects.length > 0) {
+                  return (
+                    <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-700">
+                      {Array.from(new Set(screeningProjects)).map((p, idx) => (
+                        <li key={idx}>{p}</li>
+                      ))}
+                    </ul>
+                  );
+                }
+
+                return <p className="text-sm text-slate-500">No projects</p>;
+              })()}
             </CardContent>
           </Card>
 
