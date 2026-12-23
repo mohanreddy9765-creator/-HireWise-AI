@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, RefreshCw, Trophy } from "lucide-react";
+import { RefreshCw, Trophy } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
 import { api } from "@/lib/api";
 import { tableRowVariants } from "@/lib/motion";
 import { Job, Screening } from "@/types";
@@ -41,11 +42,7 @@ export function RankingsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to={`/jobs/${id}`}>
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
+          <BackButton fallbackTo={`/jobs/${id}`} />
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
               <Trophy className="h-6 w-6 text-amber-500" /> Candidate Rankings

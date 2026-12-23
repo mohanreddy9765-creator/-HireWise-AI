@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Download, Loader2, Play } from "lucide-react";
+import { Download, Loader2, Play } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { SAMPLE_PREVIEW_CANDIDATES, SAMPLE_PREVIEW_JOBS } from "@/lib/samplePreview";
@@ -92,11 +93,7 @@ export function CandidateDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/candidates">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
+          <BackButton fallbackTo="/candidates" />
           <div>
             <h1 className="text-2xl font-bold text-slate-900">{candidate.full_name}</h1>
             <p className="text-sm text-slate-500">

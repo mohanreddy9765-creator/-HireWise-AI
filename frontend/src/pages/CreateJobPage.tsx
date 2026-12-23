@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Briefcase, Loader2 } from "lucide-react";
+import { Briefcase, Loader2 } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { MOTION_EASE } from "@/lib/motion";
@@ -76,11 +77,7 @@ export function CreateJobPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild>
-          <Link to="/jobs">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
+        <BackButton fallbackTo="/jobs" />
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create Job Opening</h1>
           <p className="text-sm text-slate-500">

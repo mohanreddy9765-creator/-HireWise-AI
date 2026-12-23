@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, CheckCircle2, HelpCircle, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, HelpCircle, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
 import { api } from "@/lib/api";
 import { staggerContainerVariants, staggerItemVariants } from "@/lib/motion";
 import { Screening } from "@/types";
@@ -67,11 +68,7 @@ export function ScreeningReportPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to={`/jobs/${report.job_id}/rankings`}>
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
+          <BackButton fallbackTo={`/jobs/${report.job_id}/rankings`} />
           <div>
             <h1 className="text-2xl font-bold text-slate-900">
               Screening Report: {report.candidates?.full_name || "Candidate"}

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -52,9 +52,20 @@ function formatVal(val: string | null | undefined): string {
 
 export function ComparePage() {
   const { isPreviewMode } = useAuth();
-  const [jobId, setJobId] = useState("");
-  const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
-  const [compareError, setCompareError] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialJobId = searchParams.get("jobId") || "";
+  const initialCandidates = (searchParams.get("candidates") || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const [jobId, setJobId] = useState(initialJobId);
+  const [selectedCandidates, setSelectedCandidates] = useState<string[]>(initialCandidates);
+  const [submittedJobId, setSubmittedJobId] = useState(initialJobId);
+  const [submittedCandidates, setSubmittedCandidates] = useState<string[]>(
+    initialJobId && initialCandidates.length >= 2 ? initialCandidates : []
+  );
 
   const { data: jobs = [] } = useQuery<Job[]>({
     queryKey: ["jobs"],
@@ -68,20 +79,26 @@ export function ComparePage() {
     enabled: !isPreviewMode,
   });
 
-  const compareMutation = useMutation<Screening[]>({
-    mutationFn: async () => {
-      setCompareError("");
-      return (
+  const compareQuery = useQuery<Screening[]>({
+    queryKey: ["compare", submittedJobId, submittedCandidates],
+    queryFn: async () =>
+      (
         await api.post("/screenings/compare", {
-          job_id: jobId,
-          candidate_ids: selectedCandidates,
+          job_id: submittedJobId,
+          candidate_ids: submittedCandidates,
         })
-      ).data;
-    },
-    onError: (err: any) => {
-      setCompareError(err?.response?.data?.detail || "Failed to compare candidates.");
-    },
+      ).data,
+    enabled: !isPreviewMode && Boolean(submittedJobId) && submittedCandidates.length >= 2,
   });
+
+  const handleCompare = () => {
+    setSubmittedJobId(jobId);
+    setSubmittedCandidates(selectedCandidates);
+    setSearchParams(
+      { jobId, candidates: selectedCandidates.join(",") },
+      { replace: true }
+    );
+  };
 
   const toggleCandidate = (cid: string) => {
     setSelectedCandidates((prev) => {
@@ -91,7 +108,10 @@ export function ComparePage() {
     });
   };
 
-  const results = compareMutation.data || [];
+  const results = compareQuery.data || [];
+  const compareError =
+    (compareQuery.error as any)?.response?.data?.detail ||
+    (compareQuery.isError ? "Failed to compare candidates." : "");
 
   const radarData = [
     {
@@ -189,17 +209,17 @@ export function ComparePage() {
           </AnimatePresence>
 
           <Button
-            disabled={!jobId || selectedCandidates.length < 2 || compareMutation.isPending}
-            onClick={() => compareMutation.mutate()}
+            disabled={!jobId || selectedCandidates.length < 2 || compareQuery.isFetching}
+            onClick={handleCompare}
             className="gap-2 bg-gradient-to-r from-blue-600 to-purple-600 shadow-sm hover:from-blue-700 hover:to-purple-700 hover:shadow-md"
           >
-            {compareMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            {compareMutation.isPending ? "Comparing..." : "Compare Candidates"}
+            {compareQuery.isFetching && <Loader2 className="h-4 w-4 animate-spin" />}
+            {compareQuery.isFetching ? "Comparing..." : "Compare Candidates"}
           </Button>
         </CardContent>
       </Card>
 
-      {compareMutation.isSuccess && results.length === 0 && (
+      {compareQuery.isSuccess && results.length === 0 && (
         <Card className="border-amber-200 bg-amber-50/50">
           <CardContent className="py-6 text-sm text-amber-800">
             No completed AI screenings found for the selected candidates on{" "}

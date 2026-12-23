@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Loader2, Play, Sparkles, Trophy } from "lucide-react";
+import { Loader2, Play, Sparkles, Trophy } from "lucide-react";
+import { BackButton } from "@/components/ui/back-button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { SAMPLE_PREVIEW_CANDIDATES, SAMPLE_PREVIEW_JOBS } from "@/lib/samplePreview";
@@ -84,11 +85,7 @@ export function JobDetailPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/jobs">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
+          <BackButton fallbackTo="/jobs" />
           <div>
             <h1 className="text-2xl font-bold text-slate-900">{job.title}</h1>
             <p className="text-sm text-slate-500">
