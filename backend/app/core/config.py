@@ -31,6 +31,10 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     @property
+    def clean_supabase_url(self) -> str:
+        return self.SUPABASE_URL.strip().rstrip("/")
+
+    @property
     def max_resume_size_bytes(self) -> int:
         return self.MAX_RESUME_SIZE_MB * 1024 * 1024
 

@@ -24,8 +24,8 @@ def get_supabase_admin() -> Client:
             "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured in backend/.env"
         )
     return create_client(
-        settings.SUPABASE_URL,
-        settings.SUPABASE_SERVICE_ROLE_KEY,
+        settings.clean_supabase_url,
+        settings.SUPABASE_SERVICE_ROLE_KEY.strip(),
         options=_build_client_options(),
     )
 
@@ -39,7 +39,7 @@ def get_supabase_auth_client() -> Client:
             "SUPABASE_URL and SUPABASE_ANON_KEY must be configured in backend/.env"
         )
     return create_client(
-        settings.SUPABASE_URL,
-        settings.SUPABASE_ANON_KEY,
+        settings.clean_supabase_url,
+        settings.SUPABASE_ANON_KEY.strip(),
         options=_build_client_options(),
     )
