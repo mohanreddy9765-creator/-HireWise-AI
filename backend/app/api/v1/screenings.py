@@ -111,7 +111,11 @@ async def list_screenings(
     supabase = get_supabase_admin()
     query = (
         supabase.table("screenings")
-        .select("*, jobs(id, title, department), candidates(id, full_name, email, current_title)")
+        .select(
+            "id, job_id, candidate_id, resume_id, status, overall_score, skills_score, "
+            "experience_score, education_score, ai_recommendation, human_decision, created_at, "
+            "jobs(id, title, department), candidates(id, full_name, email, current_title)"
+        )
         .eq("recruiter_id", user.id)
         .order("created_at", desc=True)
     )
